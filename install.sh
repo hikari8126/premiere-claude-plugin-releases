@@ -128,6 +128,22 @@ ensure_claude() {
   fi
 }
 
+# ── 3b. Vmake CLI (Xoá text — tuỳ chọn) ────────────────────────────────────
+ensure_vmake() {
+  step "Vmake CLI (Xoá text)"
+  if have vmake && [ "$(vmake --version 2>/dev/null | head -1)" = "0.1.11" ]; then
+    ok "đã có Vmake CLI 0.1.11"; return
+  fi
+  if [ "$DRY_RUN" = 1 ]; then info "[dry-run] sẽ cài vmake-labs-cli@0.1.11"; return; fi
+  if ! have npm; then warn "Không có npm — bỏ qua Vmake CLI (Xoá text sẽ chưa dùng được)."; return; fi
+  info "Đang cài Vmake CLI..."
+  if npm i -g --include=optional vmake-labs-cli@0.1.11 && have vmake; then
+    ok "Vmake CLI đã cài xong"
+  else
+    warn "Chưa cài được Vmake CLI — tính năng Xoá text chưa dùng được. Thử lại: npm i -g --include=optional vmake-labs-cli@0.1.11"
+  fi
+}
+
 # ── 4. ffmpeg + Python + Whisper ────────────────────────────────────────────
 find_whisper() {
   have whisper && return 0
@@ -262,6 +278,7 @@ main() {
   ensure_brew
   ensure_node
   ensure_claude
+  ensure_vmake
   ensure_media_tools
   download_release
   install_bridge
