@@ -269,6 +269,23 @@ start_bridge() {
   warn "Bridge chưa trả lời sau 30 giây — bấm icon ⚡ trên thanh menu để xem lỗi."
 }
 
+# ── 9. MCP premiere cho Claude Code (kênh cc) ──────────────────────────────
+# Claude Code ở thư mục nào cũng điều khiển được Premiere qua Bridge (panel
+# Claude AI phải đang mở). Dùng file MCP nằm sẵn trong Claude Bridge.app.
+register_mcp() {
+  step "Nối Claude Code với Premiere (MCP premiere)"
+  local mcp="$APP_DEST/Contents/Resources/server/premiere-mcp.js"
+  if [ "$DRY_RUN" = 1 ]; then info "[dry-run] sẽ đăng ký MCP premiere → $mcp"; return; fi
+  have claude || { warn "Chưa có Claude CLI — bỏ qua bước MCP."; return; }
+  [ -f "$mcp" ] || { warn "Bridge app thiếu premiere-mcp.js — bỏ qua bước MCP."; return; }
+  claude mcp remove premiere -s user >/dev/null 2>&1 || true
+  if claude mcp add premiere -s user -e PREMIERE_CC=1 -- "$(command -v node)" "$mcp" >/dev/null 2>&1; then
+    ok "Claude Code có MCP premiere (mở panel Claude AI trong Premiere khi dùng)"
+  else
+    warn "Đăng ký MCP premiere không được — chạy tay: claude mcp add premiere -s user -e PREMIERE_CC=1 -- node \"$mcp\""
+  fi
+}
+
 main() {
   echo ""
   echo "╔════════════════════════════════════════════════╗"
@@ -284,6 +301,7 @@ main() {
   install_bridge
   install_plugin
   start_bridge
+  register_mcp
   echo ""
   if [ "$DRY_RUN" = 1 ]; then
     echo "  ✔ Dry-run xong — chạy lại không có --dry-run để cài thật."
