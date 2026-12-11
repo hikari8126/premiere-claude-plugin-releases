@@ -254,20 +254,16 @@ install_plugin() {
   fi
 }
 
-# ── 7b. Extension CEP "Claude MOGRT" ───────────────────────────────────────
-# Đặt sub bằng MOGRT, fit_to_voice… (UXP ghi chữ MOGRT bị lỗi). Extension không ký
-# → bật PlayerDebugMode cho CSXS 9–13 (cách Adobe cho cài extension tự làm).
+# ── 7b. Gỡ extension CEP "Claude MOGRT" ─────────────────────────────────────
+# Bản 5.29.1/5.29.2 cài extension này → Premiere một số máy crash lúc mở (lỗi thiếu font).
+# Gỡ đi; symlink (bản dev) thì giữ.
 install_cep() {
-  step "Extension Claude MOGRT → Premiere Pro"
-  local src="$APP_DEST/Contents/Resources/cep-mogrt"
   local dst="$HOME/Library/Application Support/Adobe/CEP/extensions/com.claudeai.premiere-mogrt"
-  if [ "$DRY_RUN" = 1 ]; then info "[dry-run] sẽ chép extension Claude MOGRT → $dst"; return; fi
-  [ -f "$src/CSXS/manifest.xml" ] || { warn "Bridge app thiếu extension Claude MOGRT — bỏ qua."; return; }
-  if [ -L "$dst" ]; then ok "Claude MOGRT đang trỏ tới bản dev ($(readlink "$dst")) — giữ nguyên"; return; fi
-  mkdir -p "$(dirname "$dst")"
-  rm -rf "$dst" && cp -R "$src" "$dst" || { warn "Chép extension Claude MOGRT không được."; return; }
-  local v; for v in 9 10 11 12 13; do defaults write "com.adobe.CSXS.$v" PlayerDebugMode 1; done
-  ok "Claude MOGRT đã cài (khởi động lại Premiere để nạp)"
+  [ -e "$dst" ] || [ -L "$dst" ] || return 0
+  step "Gỡ extension Claude MOGRT"
+  if [ -L "$dst" ]; then ok "Claude MOGRT đang trỏ tới bản dev — giữ nguyên"; return; fi
+  if [ "$DRY_RUN" = 1 ]; then info "[dry-run] sẽ xoá $dst"; return; fi
+  rm -rf "$dst" && ok "Đã gỡ Claude MOGRT" || warn "Không xoá được $dst"
 }
 
 # ── 8. Khởi động Bridge + kiểm tra ──────────────────────────────────────────
