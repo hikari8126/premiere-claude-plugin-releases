@@ -254,6 +254,22 @@ install_plugin() {
   fi
 }
 
+# ── 7b. Extension CEP "Claude MOGRT" ───────────────────────────────────────
+# Đặt sub bằng MOGRT, fit_to_voice… (UXP ghi chữ MOGRT bị lỗi). Extension không ký
+# → bật PlayerDebugMode cho CSXS 9–13 (cách Adobe cho cài extension tự làm).
+install_cep() {
+  step "Extension Claude MOGRT → Premiere Pro"
+  local src="$APP_DEST/Contents/Resources/cep-mogrt"
+  local dst="$HOME/Library/Application Support/Adobe/CEP/extensions/com.claudeai.premiere-mogrt"
+  if [ "$DRY_RUN" = 1 ]; then info "[dry-run] sẽ chép extension Claude MOGRT → $dst"; return; fi
+  [ -f "$src/CSXS/manifest.xml" ] || { warn "Bridge app thiếu extension Claude MOGRT — bỏ qua."; return; }
+  if [ -L "$dst" ]; then ok "Claude MOGRT đang trỏ tới bản dev ($(readlink "$dst")) — giữ nguyên"; return; fi
+  mkdir -p "$(dirname "$dst")"
+  rm -rf "$dst" && cp -R "$src" "$dst" || { warn "Chép extension Claude MOGRT không được."; return; }
+  local v; for v in 9 10 11 12 13; do defaults write "com.adobe.CSXS.$v" PlayerDebugMode 1; done
+  ok "Claude MOGRT đã cài (khởi động lại Premiere để nạp)"
+}
+
 # ── 8. Khởi động Bridge + kiểm tra ──────────────────────────────────────────
 start_bridge() {
   step "Khởi động Claude Bridge"
@@ -300,6 +316,7 @@ main() {
   download_release
   install_bridge
   install_plugin
+  install_cep
   start_bridge
   register_mcp
   echo ""
