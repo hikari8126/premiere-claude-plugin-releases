@@ -211,6 +211,23 @@ download_release() {
 }
 
 # ── 6. Claude Bridge.app → /Applications ────────────────────────────────────
+# Tắt app không tắt node bridge con: node sống tiếp, thư mục của nó (Resources/server) bị xoá khi thay app,
+# app mới lại nhận dùng nó → chạy code cũ + mọi request báo "process.cwd failed … uv_cwd" (2026-12-15).
+# Cùng lệnh dọn port của app (killBridgeOnPortCmd): CHỈ tiến trình LISTEN ở 3030 và là `node … server.js` —
+# không đụng Premiere đang nối tới port. SIGTERM trước, ~1s sau còn sống mới SIGKILL.
+stop_bridge_node() {
+  local P C PIDS=""
+  for P in $(/usr/sbin/lsof -nP -t -iTCP:3030 -sTCP:LISTEN 2>/dev/null); do
+    C=$(ps -o command= -p "$P" 2>/dev/null)
+    case "$C" in *node*server.js*) PIDS="$PIDS $P";; esac
+  done
+  [ -n "$PIDS" ] || return 0
+  info "tắt bridge cũ đang chạy (pid$PIDS)"
+  kill $PIDS 2>/dev/null; sleep 1
+  for P in $PIDS; do kill -0 "$P" 2>/dev/null && kill -9 "$P" 2>/dev/null; done
+  return 0
+}
+
 install_bridge() {
   step "Claude Bridge → /Applications"
   if [ -d "$APP_DEST" ]; then
@@ -220,6 +237,7 @@ install_bridge() {
   if [ "$DRY_RUN" = 1 ]; then info "[dry-run] sẽ chép Claude Bridge.app"; return; fi
 
   pkill -f "$APP_DEST/Contents/MacOS/" 2>/dev/null && sleep 1 || true
+  stop_bridge_node
   local bak="${APP_DEST}.bak"
   rm -rf "$bak"
   [ -d "$APP_DEST" ] && mv "$APP_DEST" "$bak"
