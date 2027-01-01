@@ -5,6 +5,7 @@
 #
 # Tuỳ chọn (thêm sau `bash -s --`):
 #   --no-whisper   bỏ qua Whisper (~1GB, chỉ Autocut cần)
+#   --no-auto-text bỏ qua Auto Text (~550MB, cài sau ngay trong tab Auto Text cũng được)
 #   --dry-run      chỉ kiểm tra + tải thử bản release, không cài gì
 #
 # Chạy lại lệnh này = cập nhật lên bản mới nhất; thứ gì đã có sẽ được bỏ qua.
@@ -15,15 +16,18 @@
 set -euo pipefail
 
 RELEASE_REPO="hikari8126/premiere-claude-plugin-releases"
+AUTOTEXT_URL="https://raw.githubusercontent.com/snow1202/crossianeer/main/web-install.sh"
 APP_DEST="/Applications/Claude Bridge.app"
 UPIA="/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/MacOS/UnifiedPluginInstallerAgent"
 
 WITH_WHISPER=1
+WITH_AUTOTEXT=1
 DRY_RUN=0
 for arg in "$@"; do
   case "$arg" in
-    --no-whisper) WITH_WHISPER=0 ;;
-    --dry-run)    DRY_RUN=1 ;;
+    --no-whisper)   WITH_WHISPER=0 ;;
+    --no-auto-text) WITH_AUTOTEXT=0 ;;
+    --dry-run)      DRY_RUN=1 ;;
     *) echo "Tuỳ chọn không hợp lệ: $arg"; exit 1 ;;
   esac
 done
@@ -316,6 +320,20 @@ register_mcp() {
   fi
 }
 
+# ── 10. Auto Text (Crossianeer) ─────────────────────────────────────────────
+# Server + bộ nghe + kho MOGRT của tab Auto Text. Hỏng thì chỉ báo: các tab khác không cần,
+# và tab Auto Text có nút cài lại.
+install_auto_text() {
+  step "Auto Text (caption, Style, banner)"
+  if [ "$WITH_AUTOTEXT" = 0 ]; then warn "bỏ qua (--no-auto-text)"; return; fi
+  if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != 1 ]; then warn "bỏ qua: Auto Text cần Mac chip Apple."; return; fi
+  if [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 15 ]; then warn "bỏ qua: Auto Text cần macOS 15 trở lên."; return; fi
+  if [ "$DRY_RUN" = 1 ]; then info "[dry-run] sẽ cài Auto Text"; return; fi
+  local script
+  if script=$(curl -fsSL --connect-timeout 20 --max-time 60 "$AUTOTEXT_URL") && /bin/bash -c "$script" </dev/null; then ok "Auto Text đã cài"
+  else warn "Chưa cài được Auto Text. Mở tab Auto Text trong Premiere để cài lại, các tab khác vẫn chạy."; fi
+}
+
 main() {
   echo ""
   echo "╔════════════════════════════════════════════════╗"
@@ -333,6 +351,7 @@ main() {
   install_cep
   start_bridge
   register_mcp
+  install_auto_text   # tải lâu nhất → để cuối, Bridge đã chạy lại rồi
   echo ""
   if [ "$DRY_RUN" = 1 ]; then
     echo "  ✔ Dry-run xong — chạy lại không có --dry-run để cài thật."
